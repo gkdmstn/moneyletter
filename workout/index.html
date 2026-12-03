@@ -39,6 +39,8 @@
 :root{padding-top:env(safe-area-inset-top,0px)}
 html,body{margin:0}
 [hidden]{display:none!important}
+/* 두 번 탭해도 화면이 확대되지 않게 (두 손가락 확대는 그대로 가능) */
+html,body,button,input,select,textarea,label,a,.card,.sheet,.dock{touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   padding-block:0 calc(150px + env(safe-area-inset-bottom,0px));}

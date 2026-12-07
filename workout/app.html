@@ -498,21 +498,12 @@ function viewToday(){
         <span class="wr">${fw(p.w)}<small>kg</small> × ${p.r}<span class="tg sub">${b?`지난번 ${fw(b.w)}×${b.r}`:'추가한 목표'}</span></span>
         <span class="rest">${dt?`<span class="dl ${dt.cls}">${dt.cls==='eq'?'그대로':dt.txt}</span><br>`:''}<small>목표</small></span></li>`;
     }
-    let planBox='';
-    if(plan.length&&base.length&&i===0){
-      const p=plan[0],b=base[0],dw=Math.round((p.w-b.w)*100)/100,dr=p.r-b.r;
-      planBox=`<div class="plan"><div class="plan-t"><b>오늘은 얼마나 늘릴까요?</b><span>지난번 ${dShort(en.baseTs)} 세트를 그대로 목표로 불러왔어요</span></div>
-        <div class="adj">
-          <div class="adj-i"><span>무게</span><button data-act="pw-" aria-label="목표 무게 줄이기">−</button><b class="${dw>0?'up':dw<0?'dn':''}">${dw?(dw>0?'+':'−')+fw(Math.abs(dw))+'kg':'그대로'}</b><button data-act="pw+" aria-label="목표 무게 늘리기">+</button></div>
-          <div class="adj-i"><span>횟수</span><button data-act="pr-" aria-label="목표 횟수 줄이기">−</button><b class="${dr>0?'up':dr<0?'dn':''}">${dr?(dr>0?'+':'−')+Math.abs(dr)+'개':'그대로'}</b><button data-act="pr+" aria-label="목표 횟수 늘리기">+</button></div>
-        </div><p class="plan-s">남은 목표 세트 전체에 한 번에 적용돼요. 아래 세트를 누르면 하나씩 바꿀 수 있어요.</p></div>`;
-    }
     h+=`<section class="card"><div class="cur-head"><div><h2>${esc(ex.name)}</h2>
       ${last?`<p class="prev">지난번 ${dShort(last.s.start)} · ${work(last.en.sets).map(s=>`<b>${fw(s.w)}×${s.r}</b>`).join(' · ')}</p>`:`<p class="prev">첫 기록이에요. 오늘이 기준점이 됩니다.</p>`}
       </div><button class="btn ghost" style="min-height:36px;padding:0 10px;font-size:13px;white-space:nowrap;flex:none" data-act="removeEx">빼기</button></div>
-     ${planBox}
      ${rows?`<ol class="sets">${rows}</ol>`:''}
      ${plan.length||ws.length?`<button class="addplan" data-act="addPlan">+ 목표 세트 추가</button>`:''}
+     ${plan.length>ws.length?`<p class="sets-tip">목표 세트를 누르면 그 세트만 무게·횟수를 바꿀 수 있어요</p>`:''}
      ${en.sets.length?`<p class="sets-tip">끝낸 세트를 누르면 고치거나 지울 수 있어요</p>`:''}
      <div class="inputs">
       <div class="step"><label for="inW">무게 kg</label><div class="ctl"><button data-act="w-" aria-label="무게 줄이기">−</button>
@@ -836,9 +827,6 @@ document.addEventListener('click',ev=>{
     case 'cycleRest':{const opts=[60,90,120,150,180];a.rest=opts[(opts.indexOf(a.rest)+1)%opts.length]||90;a.alerted=false;save();renderDock();tick();break}
     case 'editSet':{ui.editIdx=+el.dataset.i;const x=curEntry().sets[ui.editIdx];ui.editTags={mode:asArr(x.mode).slice(),extra:(x.extra||[]).slice()};openSheet('edit');break}
     case 'skipWarm':{const en=curEntry();en.warm=null;resetDraft(en.exId);save();render();toast('워밍업을 지웠어요. 바로 1세트부터 시작해요');buzz(20);break}
-    case 'pw-':case 'pw+':case 'pr-':case 'pr+':{const en=curEntry(),k0=work(en.sets).length,up=act[2]==='+';
-      (en.plan||[]).forEach((p,k)=>{if(k<k0)return;if(act[1]==='w')p.w=Math.max(0,Math.round((p.w+(up?1:-1)*S.settings.step)*100)/100);else p.r=Math.max(1,p.r+(up?1:-1))});
-      resetDraft(en.exId);save();render();buzz(8);break}
     case 'editPlan':ui.planIdx=+el.dataset.i;openSheet('plan');break;
     case 'plw-':case 'plw+':case 'plr-':case 'plr+':{const up=act[3]==='+';
       if(act[2]==='w'){const i=$('#plW');i.value=fw(Math.max(0,Math.round(((Number(i.value)||0)+(up?1:-1)*S.settings.step)*100)/100))}

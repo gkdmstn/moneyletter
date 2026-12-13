@@ -751,9 +751,11 @@ function renderSheet(){
   else if(ui.sheet==='confirm'){c=`<h2>${ui.confirmText}</h2><p class="muted" style="margin:0">되돌릴 수 없어요.</p><div class="row"><button class="btn ghost" data-act="close">취소</button><button class="btn primary" style="background:var(--bad);color:var(--surface)" data-act="confirmYes">${ui.confirmBtn||'지우기'}</button></div>`}
   L.innerHTML=`<div class="scrim" data-act="close"></div><div class="sheet${ui.sheet==='picker'?' full':''}" role="dialog" aria-modal="true"><div class="sheet-in"><div class="grab"></div>${c}</div></div>`;
 }
+// 띄어쓰기·대소문자 무시: '벤치 프레스' = '벤치프레스'
+const norm=t=>String(t).replace(/\s+/g,'').toLowerCase();
 function pickList(){
-  const q=ui.q.trim().toLowerCase(),a=S.active,inS=id=>a&&a.entries.some(e=>e.exId===id);
-  let list=S.exercises.filter(e=>!q||e.name.toLowerCase().includes(q));
+  const q=norm(ui.q),a=S.active,inS=id=>a&&a.entries.some(e=>e.exId===id);
+  let list=S.exercises.filter(e=>!q||norm(e.name).includes(q));
   let h='';
   if(q&&!list.length)h+=`<p class="muted" style="font-size:13px;margin:12px 2px">목록에 없는 종목이에요. 위에서 부위를 고르고 추가하면 다음부터 목록에 나와요.</p>`;
   const recent=list.filter(e=>lastUsed(e.id)).sort((x,y)=>lastUsed(y.id)-lastUsed(x.id)).slice(0,6);
@@ -764,14 +766,14 @@ function pickList(){
 }
 
 function newBox(){
-  const name=ui.q.trim();if(!name||S.exercises.some(e=>e.name.toLowerCase()===name.toLowerCase()))return '';
+  const name=ui.q.trim();if(!name||S.exercises.some(e=>norm(e.name)===norm(name)))return '';
   return `<div class="newbox"><p><b>'${esc(name)}'</b> 은(는) 목록에 없어요. 새 종목으로 만들까요?</p>
    <div class="opts">${PARTS.map(p=>`<button class="opt ${ui.newPart===p?'on':''}" data-act="newPart" data-p="${p}">${p}</button>`).join('')}</div>
    <button class="btn primary block" data-act="newEx">+ 새 종목으로 추가${ui.newPart?` · ${ui.newPart}`:''}</button></div>`;
 }
 function refreshPicker(){const n=$('#pnew'),l=$('#plist');if(n)n.innerHTML=newBox();if(l)l.innerHTML=pickList()}
 function addNewExercise(){const name=ui.q.trim();if(!name)return;
-  const ex=S.exercises.find(e=>e.name.toLowerCase()===name.toLowerCase());if(ex){addExercise(ex.id);return}
+  const ex=S.exercises.find(e=>norm(e.name)===norm(name));if(ex){addExercise(ex.id);return}
   const id='u'+Date.now();S.exercises.push({id,name,part:ui.newPart||'기타',custom:true});save();
   if(S.active){addExercise(id)}else{closeSheet();render()}toast(`'${name}' 종목을 목록에 추가했어요`)}
 

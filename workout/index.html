@@ -239,6 +239,24 @@ select.sel{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.3;white-space:nowrap;transform:translate(-50%,-100%);top:0}
 .tip b{font-family:var(--f-num);font-size:16px}
 .tbl-wrap{overflow-x:auto}
+.sl-row{padding:10px 0;border-top:1px solid var(--line)}
+.sl-row:first-of-type{border-top:0;padding-top:2px}
+.sl-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
+.sl-head b{font-family:var(--f-num);font-size:19px;color:var(--ink);font-weight:700}
+.sl-head .g{margin-left:auto;font-weight:700;font-size:12px}
+.sl-sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sc{display:inline-flex;align-items:baseline;gap:4px;padding:4px 8px;border-radius:8px;background:var(--surface-2);font-family:var(--f-num);font-size:17px;font-weight:600;line-height:1.2}
+.sc i{font-style:normal;font-size:11px;color:var(--ink-2);font-family:var(--f-body);font-weight:600}
+.sc em{font-style:normal;font-size:11px;font-family:var(--f-body);font-weight:700;color:var(--ink-2)}
+.sc.up{background:var(--good-soft)} .sc.up em{color:var(--good)}
+.sc.dn em{color:var(--bad)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin:0 0 4px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--surface-2)}
+.legend .lu::before{background:var(--good-soft);box-shadow:inset 0 0 0 1px var(--good)}
+.more{min-height:40px;width:100%;font-size:13px;font-weight:600;color:var(--accent);border-top:1px solid var(--line)}
+.goal{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.goal b{color:var(--accent);font-family:var(--f-num);font-size:17px}
+.newb{font-size:10px;font-weight:700;color:var(--good);margin-left:4px}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 th{font-size:11px;color:var(--ink-2);font-weight:600;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -599,7 +617,7 @@ function seriesFor(exId,metric){
 }
 function fmtMetric(m,v){return v==null?'—':m==='rest'?ft(v):m==='vol'?comma(v):fw(Math.round(v*10)/10)}
 function viewProgress(){
-  const used=S.exercises.filter(e=>S.sessions.some(s=>s.entries.some(x=>x.exId===e.id&&x.sets.length)));
+  const used=S.exercises.filter(e=>S.sessions.some(s=>s.entries.some(x=>x.exId===e.id&&work(x.sets).length)));
   if(!used.length)return `<section class="card empty"><h2>그래프는 기록이 쌓이면 그려져요</h2>
     <p class="muted">같은 종목을 두 번 이상 기록하면 무게·횟수·휴식의 변화가 선으로 이어집니다.</p>
     <button class="btn primary" data-act="loadSample">예시 데이터로 둘러보기</button></section>`;
@@ -610,8 +628,10 @@ function viewProgress(){
   const diff=prevV!=null&&lastV!=null?lastV-prevV:null;
   const goodDir=m==='rest'?null:(diff>0);
   let h=sampleBanner();
-  h+=`<section class="card stack"><h3>주간 총 볼륨 · 최근 8주</h3>${weeklyChart()}</section>`;
-  h+=`<section class="stack" style="gap:10px"><select class="sel" id="progEx" aria-label="종목 선택">${used.map(e=>`<option value="${e.id}" ${e.id===ui.progEx?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
+  h+=`<select class="sel" id="progEx" aria-label="종목 선택">${used.map(e=>`<option value="${e.id}" ${e.id===ui.progEx?'selected':''}>${esc(e.name)}</option>`).join('')}</select>`;
+  h+=setLog(ui.progEx);
+  h+=repRecords(ui.progEx);
+  h+=`<section class="stack" style="gap:10px"><h3 style="margin:8px 0 0">그래프로 보기</h3>
     <div class="seg">${Object.entries(METRICS).map(([k,v])=>`<button data-act="metric" data-m="${k}" class="${k===m?'on':''}">${v[0]}</button>`).join('')}</div>
     <div class="tiles">
      <div class="tile"><span>최근</span><b>${fmtMetric(m,lastV)}</b><em class="muted">${METRICS[m][1]||'분:초'}</em></div>
@@ -620,15 +640,39 @@ function viewProgress(){
      <div class="tile"><span>${m==='rest'?'기록 횟수':'최고'}</span><b>${m==='rest'?ser.length:fmtMetric(m,better)}</b><em class="muted">${m==='rest'?'회':METRICS[m][1]}</em></div>
     </div>
     <div class="card">${ser.length>=2?lineChart(ser,m):`<p class="muted" style="margin:0;text-align:center;padding:24px 0">한 번 더 기록하면 선이 이어집니다.</p>`}</div>
+    <p class="muted" style="font-size:12px;margin:0">1RM은 그날 이 종목 세트 중 가장 무거웠던 중량이에요. 워밍업 세트는 모든 계산에서 빠져요.</p>
    </section>`;
-  const rows=seriesFor(ui.progEx,'e1rm').slice().reverse();
-  h+=`<section class="card"><h3>회차별 기록</h3><div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>세트</th><th>최고 세트</th><th>볼륨</th><th>1RM</th><th>휴식</th></tr></thead><tbody>
-    ${rows.map((p,i)=>{const top=topSet(p.sets);const nx=rows[i+1];const d=nx?p.st.best-nx.st.best:null;
-      return `<tr><td>${dShort(p.ts)}</td><td>${p.st.n}</td><td><span class="num">${fw(top.w)}×${top.r}</span></td><td>${comma(p.st.vol)}</td>
-      <td><span class="num">${fw(p.st.best)}</span>${d!=null&&Math.abs(d)>=0.05?` <small class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${fw(Math.round(Math.abs(d)*10)/10)}</small>`:''}</td>
-      <td>${p.st.rest!=null?ft(p.st.rest):'—'}</td></tr>`}).join('')}
-    </tbody></table></div><p class="muted" style="font-size:12px;margin:10px 0 0">1RM은 그날 이 종목 세트 중 가장 무거웠던 중량이에요. 같은 무게면 횟수가 많은 세트를 최고 세트로 봅니다.</p></section>`;
+  h+=`<section class="card stack"><h3 style="margin:0">주간 총 볼륨 · 최근 8주</h3>${weeklyChart()}</section>`;
   return h;
+}
+
+/* ---------- 세트별 기록 · 무게별 최고 횟수 ---------- */
+function setLog(exId){
+  const ses=S.sessions.map(s=>({s,en:s.entries.find(e=>e.exId===exId)})).filter(x=>x.en&&work(x.en.sets).length);
+  const rows=ses.map((x,i)=>{const ws=work(x.en.sets),pw=i?work(ses[i-1].en.sets):[];
+    const grew=ws.filter((t,k)=>pw[k]&&better(t,pw[k])).length,cmp=Math.min(ws.length,pw.length),st=stats(ws);
+    return `<div class="sl-row"><div class="sl-head"><b>${dl(x.s.start)}</b><span>${ws.length}세트 · 볼륨 ${comma(st.vol)}kg${st.rest!=null?` · 휴식 ${ft(st.rest)}`:''}</span>
+      ${cmp?`<span class="g ${grew?'up':'muted'}">성장 ${grew}/${cmp}</span>`:`<span class="g muted">${i?'':'첫 기록'}</span>`}</div>
+      <div class="sl-sets">${ws.map((t,k)=>{const p=pw[k],d=p?deltaTxt(t,p):null;
+        return `<span class="sc ${d?d.cls:''}" title="${esc(tagText(t))}"><i>${k+1}</i>${fw(t.w)}×${t.r}${d&&d.cls!=='eq'?`<em>${d.txt}</em>`:''}</span>`}).join('')}</div></div>`}).reverse();
+  const lim=ui.logAll?rows.length:6;
+  return `<section class="card"><h3>세트별 기록 · 워밍업 제외</h3>
+    <p class="legend"><span class="lu">지난번 같은 세트보다 성장</span><span>같거나 줄어듦</span></p>
+    ${rows.slice(0,lim).join('')}
+    ${rows.length>lim?`<button class="more" data-act="logAll">이전 기록 ${rows.length-lim}회 더 보기</button>`:''}</section>`;
+}
+function repRecords(exId){
+  const m=new Map();let latest=0;
+  S.sessions.forEach(s=>s.entries.forEach(e=>{if(e.exId!==exId)return;const ws=work(e.sets);if(!ws.length)return;latest=Math.max(latest,s.start);
+    ws.forEach(t=>{const c=m.get(t.w)||{w:t.w,r:0,ts:0,n:0};c.n++;if(t.r>c.r){c.r=t.r;c.ts=s.start}m.set(t.w,c)})}));
+  const list=[...m.values()].sort((a,b)=>b.w-a.w);if(!list.length)return '';
+  const lastSes=lastEntry(exId),top=lastSes?topSet(work(lastSes.en.sets)):null;
+  const rec=top&&m.get(top.w);
+  const goal=rec?`<div class="goal">다음 도전 · <b>${fw(rec.w)}kg × ${rec.r+1}개</b> 또는 <b>${fw(roundStep(rec.w+S.settings.step))}kg × ${Math.max(1,rec.r-2)}개</b>
+    <div class="muted" style="font-size:12px;margin-top:2px">지난번 가장 무거웠던 ${fw(rec.w)}kg의 최고 기록(${rec.r}개)을 기준으로 골랐어요.</div></div>`:'';
+  return `<section class="card"><h3>무게별 최고 횟수</h3><div class="tbl-wrap"><table><thead><tr><th>무게</th><th>최고 횟수</th><th>세운 날</th><th>해본 세트</th></tr></thead><tbody>
+    ${list.slice(0,8).map(c=>`<tr><td><span class="num">${fw(c.w)}</span>kg</td><td><span class="num">${c.r}</span>개${c.ts===latest&&c.n>1?'<span class="newb">NEW</span>':''}</td><td>${dShort(c.ts)}</td><td>${c.n}</td></tr>`).join('')}
+    </tbody></table></div>${goal}</section>`;
 }
 
 /* ---------- 차트 (SVG, 단일 계열) ---------- */
@@ -871,6 +915,7 @@ document.addEventListener('click',ev=>{
     case 'askDel':{const id=el.dataset.id,ss=S.sessions.find(x=>x.id===id);ui.confirmText=`${ss?dl(ss.start)+' ':''}운동 기록을 통째로 지울까요?`;ui.confirmFn=()=>{S.sessions=S.sessions.filter(s=>s.id!==id)};openSheet('confirm')}break;
     case 'confirmYes':ui.confirmFn&&ui.confirmFn();ui.confirmFn=null;save();closeSheet();render();break;
     case 'metric':ui.metric=el.dataset.m;render();break;
+    case 'logAll':ui.logAll=true;render();break;
     case 'loadSample':loadSample();break;
     case 'clearSample':S.sessions=S.sessions.filter(s=>!s.sample);save();render();break;
     case 'setopt':S.settings[el.dataset.k]=Number(el.dataset.v);save();render();break;
@@ -893,7 +938,7 @@ document.addEventListener('input',ev=>{
   if(t.id==='inW'||t.id==='inR'){const d=draftFor(S.active.cur);if(t.id==='inW')d.w=t.value===''?0:Number(t.value);else d.r=t.value===''?0:Number(t.value);updateMotive()}
   if(t.id==='pickQ'){ui.q=t.value;refreshPicker()}
 });
-document.addEventListener('change',ev=>{if(ev.target.id==='progEx'){ui.progEx=ev.target.value;render()}});
+document.addEventListener('change',ev=>{if(ev.target.id==='progEx'){ui.progEx=ev.target.value;ui.logAll=false;render()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&ui.sheet)closeSheet();
   if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('tagIn-')){ev.preventDefault();const b=ev.target.parentNode.querySelector('[data-act=tagAdd]');b&&b.click();return}
   if(ev.key==='Enter'&&ev.target.id==='pickQ'){ev.preventDefault();if($('#pnew .newbox')){addNewExercise();return}const f=$('#plist button:not([disabled])');f&&f.click()}});
